@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Training"/>
+<meta name="theme-color" content="#0C0C0C"/>
+<title>Training Tracker</title>
+<style>
+  :root {
+    --accent: #E8512A;
+    --bg: #0C0C0C;
+    --card: #141414;
+    --border: #222;
+    --muted: #5A5550;
+    --text: #F0EDE8;
+    --soft: #9A9590;
+    --green: #4A9B4A;
+    --teal: #4A9B9B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: Georgia, serif; overflow-x: hidden; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* Header */
+  #header {
+    background: #0A0A0A;
+    border-bottom: 1px solid var(--border);
+    padding: 48px 18px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  #header::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,81,42,0.14) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-label { font-size: 10px; letter-spacing: 4px; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+  h1 { font-size: 22px; font-weight: 400; letter-spacing: -0.3px; margin-bottom: 12px; }
+
+  /* Week nav */
+  #week-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .nav-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; width: 34px; height: 34px; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #week-info { flex: 1; text-align: center; }
+  #week-info .wk { font-size: 14px; font-weight: 600; }
+  #week-info .wk-dates { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Phase + progress */
+  #phase-row { display: flex; align-items: center; gap: 10px; }
+  #phase-badge { border-radius: 20px; padding: 4px 12px; font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+  #prog-bar-wrap { flex: 1; height: 4px; background: #1E1E1E; border-radius: 2px; overflow: hidden; }
+  #prog-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s; }
+  #prog-pct { font-size: 11px; color: var(--muted); }
+
+  /* View toggle */
+  #view-toggle { display: flex; background: #0A0A0A; border-bottom: 1px solid var(--border); }
+  .view-btn {
+    flex: 1; padding: 10px; background: none; border: none;
+    border-bottom: 2px solid transparent; color: var(--muted);
+    cursor: pointer; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    font-family: Georgia, serif;
+  }
+  .view-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  /* Day tabs */
+  #day-tabs {
+    display: flex; overflow-x: auto; background: #0A0A0A;
+    border-bottom: 1px solid var(--border); scrollbar-width: none;
+  }
+  #day-tabs::-webkit-scrollbar { display: none; }
+  .day-tab {
+    flex: 0 0 auto; min-width: 54px; padding: 10px 6px;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); cursor: pointer; text-align: center;
+    font-family: Georgia, serif;
+  }
+  .day-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .day-tab .tab-icon { font-size: 16px; }
+  .day-tab .tab-name { font-size: 9px; letter-spacing: 0.5px; margin-top: 2px; }
+  .day-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin: 3px auto 0; }
+
+  /* Main scroll area */
+  #main { overflow-y: auto; height: calc(100vh - 220px); padding: 16px 16px 40px; }
+
+  /* Day header row */
+  .day-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .day-title-label { font-size: 10px; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; }
+  .day-title-name { font-size: 20px; margin-top: 2px; }
+  .mark-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 20px; padding: 6px 14px; cursor: pointer; font-size: 12px;
+    font-family: Georgia, serif; white-space: nowrap;
+  }
+  .mark-btn.done { background: #1A3A1A; border-color: var(--green); color: var(--green); }
+
+  /* Rest/walk card */
+  .rest-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; text-align: center; }
+  .rest-card .big-icon { font-size: 44px; margin-bottom: 12px; }
+  .rest-card p { color: var(--soft); line-height: 1.6; font-size: 14px; }
+
+  /* Warmup/cooldown bars */
+  .warmup-bar { background: #1A1208; border: 1px solid #3A2A1A; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; }
+  .warmup-bar .bar-label { color: var(--accent); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; }
+  .warmup-bar .bar-text { color: #C0B8A8; }
+  .cooldown-bar { background: #0F1A1A; border: 1px solid #1A3A3A; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; }
+  .cooldown-bar .bar-label { color: var(--teal); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; }
+  .cooldown-bar .bar-text { color: #C0B8A8; }
+
+  /* Section title */
+  .section-title { font-size: 9px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; padding-left: 2px; }
+
+  /* Exercise row */
+  .ex-row {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px 12px; margin-bottom: 6px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; transition: all 0.15s;
+    user-select: none;
+  }
+  .ex-row.done { background: #141E14; border-color: #2A3A2A; opacity: 0.65; }
+  .ex-check {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid #3A3530; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; transition: all 0.15s; color: #fff;
+  }
+  .ex-row.done .ex-check { background: var(--green); border-color: var(--green); }
+  .ex-name { font-size: 13px; flex: 1; }
+  .ex-row.done .ex-name { text-decoration: line-through; color: #5A7A5A; }
+  .ex-note { font-size: 10px; color: var(--muted); font-style: italic; margin-top: 2px; }
+  .ex-sets { flex-shrink: 0; text-align: right; font-size: 12px; }
+  .ex-sets .s { color: var(--accent); font-weight: 600; }
+  .ex-sets .x { color: #3A3530; }
+  .ex-sets .r { color: #C0B8A8; }
+
+  /* Notes */
+  .notes-section { margin-top: 8px; }
+  .notes-label { font-size: 9px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .note-display {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; cursor: pointer; min-height: 48px;
+  }
+  .note-display .note-text { font-size: 13px; color: var(--soft); font-style: italic; }
+  .note-display .note-placeholder { font-size: 13px; color: #3A3530; }
+  textarea.note-input {
+    width: 100%; background: var(--card); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 10px; color: var(--text); font-size: 13px;
+    font-family: Georgia, serif; resize: vertical; min-height: 80px; outline: none;
+  }
+  .note-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-save { background: var(--accent); border: none; color: #fff; border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 12px; font-family: Georgia, serif; }
+  .btn-cancel { background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 12px; font-family: Georgia, serif; }
+
+  /* Overview */
+  #overview { padding: 16px; overflow-y: auto; height: calc(100vh - 180px); }
+  .ov-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; }
+  .ov-row {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 13px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+  }
+  .ov-row.done { border-color: #2A4A2A; }
+  .ov-row .ov-icon { font-size: 22px; }
+  .ov-row .ov-info { flex: 1; }
+  .ov-row .ov-date { font-size: 11px; color: var(--muted); }
+  .ov-row .ov-name { font-size: 14px; margin-top: 2px; }
+  .ov-row .ov-note { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 3px; }
+  .ov-tick {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--border); background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--muted); flex-shrink: 0; cursor: pointer;
+  }
+  .ov-tick.done { background: var(--green); border-color: var(--green); color: #fff; }
+
+  /* 8 week grid */
+  .weeks-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 28px; }
+  .week-cell {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 6px; cursor: pointer; text-align: center;
+  }
+  .week-cell.active { background: rgba(232,81,42,0.12); border-color: var(--accent); }
+  .week-cell .wc-num { font-size: 10px; color: var(--muted); }
+  .week-cell.active .wc-num { color: var(--accent); }
+  .week-cell .wc-pct { font-size: 13px; margin-top: 4px; }
+  .week-cell.active .wc-pct { font-weight: 600; }
+  .week-cell .wc-bar { height: 3px; background: #1E1E1E; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .week-cell .wc-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+
+  /* Install banner */
+  #install-banner {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #1A1208; border-top: 1px solid #3A2A1A;
+    padding: 12px 16px 24px; display: none;
+    z-index: 100;
+  }
+  #install-banner p { font-size: 12px; color: #C0B8A8; margin-bottom: 8px; }
+  #install-banner strong { color: var(--accent); }
+  #dismiss-banner { background: none; border: none; color: var(--muted); font-size: 11px; cursor: pointer; font-family: Georgia, serif; float: right; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="header-label">8-Week Block · From 1 June</div>
+  <h1>Training Tracker</h1>
+  <div id="week-nav">
+    <button class="nav-btn" onclick="changeWeek(-1)">‹</button>
+    <div id="week-info">
+      <div class="wk" id="week-label">Week 1 of 8</div>
+      <div class="wk-dates" id="week-dates"></div>
+    </div>
+    <button class="nav-btn" onclick="changeWeek(1)">›</button>
+  </div>
+  <div id="phase-row">
+    <div id="phase-badge"></div>
+    <div id="prog-bar-wrap"><div id="prog-bar" style="width:0%"></div></div>
+    <div id="prog-pct">0%</div>
+  </div>
+</div>
+
+<div id="view-toggle">
+  <button class="view-btn active" onclick="setView('day')" id="btn-day">Day View</button>
+  <button class="view-btn" onclick="setView('overview')" id="btn-ov">Week Overview</button>
+</div>
+
+<div id="day-view">
+  <div id="day-tabs"></div>
+  <div id="main"></div>
+</div>
+
+<div id="overview-view" style="display:none">
+  <div id="overview"></div>
+</div>
+
+<div id="install-banner">
+  <button id="dismiss-banner" onclick="dismissBanner()">✕</button>
+  <p>📲 <strong>Add to Home Screen</strong> for one-tap access.<br>
+  Tap the Share button <strong>↑</strong> then "Add to Home Screen"</p>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const PROG = [
+  { day:"Monday", label:"Push + Core", type:"gym", icon:"💪",
+    warmup:"5 min glute activation: banded walks + glute bridges",
+    cooldown:"Hip flexor stretch + thoracic spine mobility — 5 min",
+    sections:[
+      { title:"Main Lifts", exercises:[
+        {name:"Incline Dumbbell Press",sets:4,reps:"10"},
+        {name:"Seated Shoulder Press",sets:3,reps:"12"},
+        {name:"Cable Chest Fly",sets:3,reps:"12"},
+        {name:"Lateral Raises",sets:3,reps:"15"},
+        {name:"Tricep Pushdowns",sets:3,reps:"12"},
+      ]},
+      { title:"Core", exercises:[
+        {name:"Dead Bugs",sets:3,reps:"10"},
+        {name:"Pallof Press",sets:3,reps:"12"},
+        {name:"Plank Hold",sets:3,reps:"45s"},
+      ]},
+    ]
+  },
+  { day:"Tuesday", label:"Walk", type:"walk", icon:"🚶",
+    note:"45–60 min at comfortable pace. Rhythmic hip movement supports psoas and fascial release work." },
+  { day:"Wednesday", label:"Glutes & Legs + Mobility", type:"gym", icon:"🦵",
+    warmup:"5 min glute activation: banded walks + glute bridges",
+    cooldown:"10 min mobility: 90/90, pigeon pose, hip flexor stretch",
+    sections:[
+      { title:"Main Lifts", exercises:[
+        {name:"Sled Push / Pull",sets:4,reps:"20m",note:"Alternate push and pull"},
+        {name:"Banded Glute Bridges",sets:4,reps:"15",note:"Squeeze at top"},
+        {name:"Romanian Deadlift",sets:4,reps:"10",note:"Hip hinge — drive glutes"},
+        {name:"Goblet Squat",sets:3,reps:"12"},
+        {name:"Walking Lunges",sets:3,reps:"12 each"},
+        {name:"Seated Hip Abduction",sets:3,reps:"15"},
+        {name:"Calf Raises",sets:3,reps:"15"},
+      ]},
+      { title:"Mobility Finish", exercises:[
+        {name:"90/90 Hip Stretch",sets:1,reps:"2 min"},
+        {name:"Pigeon Pose",sets:1,reps:"90s each"},
+        {name:"Hip Flexor Stretch",sets:1,reps:"90s each"},
+      ]},
+    ]
+  },
+  { day:"Thursday", label:"Pull + Cardio", type:"gym", icon:"🏋️",
+    warmup:"5 min glute activation + light band pull-aparts",
+    cooldown:"Hip flexor stretch + lat stretch — 5 min",
+    sections:[
+      { title:"Main Lifts", exercises:[
+        {name:"Seated Cable Row",sets:4,reps:"10"},
+        {name:"Lat Pulldown",sets:4,reps:"10"},
+        {name:"Single Arm Dumbbell Row",sets:3,reps:"12"},
+        {name:"Face Pulls",sets:3,reps:"15",note:"Posture & shoulder health"},
+        {name:"Dumbbell Bicep Curls",sets:3,reps:"12"},
+      ]},
+      { title:"Cardio", exercises:[
+        {name:"Rower or Bike",sets:1,reps:"20–25 min",note:"Moderate pace — avoid treadmill early on"},
+      ]},
+    ]
+  },
+  { day:"Friday", label:"Walk", type:"walk", icon:"🚶",
+    note:"45–60 min at comfortable pace. Rhythmic hip movement supports psoas and fascial release work." },
+  { day:"Saturday", label:"Functional + Full Body", type:"gym", icon:"⚡",
+    warmup:"5 min glute activation + thoracic rotation + shoulder circles",
+    cooldown:"Full body stretch — hips, thoracic, lats — 10 min",
+    sections:[
+      { title:"Olympic & Power", exercises:[
+        {name:"Clean and Jerk",sets:4,reps:"5",note:"Start light — technique first. Get a form check."},
+        {name:"Kettlebell Swings",sets:4,reps:"15"},
+      ]},
+      { title:"Functional", exercises:[
+        {name:"Cable Pull-Through",sets:4,reps:"12",note:"Excellent glute/hip hinge"},
+        {name:"Step-Ups with Dumbbells",sets:3,reps:"12 each"},
+        {name:"Farmer Carries",sets:4,reps:"20m"},
+        {name:"TRX / Ring Rows",sets:3,reps:"12"},
+      ]},
+      { title:"Core", exercises:[
+        {name:"Bird Dogs",sets:3,reps:"10"},
+        {name:"Side Plank",sets:3,reps:"30s each"},
+        {name:"Ab Wheel Rollouts",sets:3,reps:"8"},
+      ]},
+      { title:"Glute Finisher", exercises:[
+        {name:"Banded Clamshells",sets:3,reps:"20"},
+        {name:"Donkey Kicks",sets:3,reps:"15 each"},
+      ]},
+    ]
+  },
+  { day:"Sunday", label:"Rest", type:"rest", icon:"😴",
+    note:"Complete rest. Let your body consolidate the week's work. Sleep, eat well, hydrate." },
+];
+
+const START = new Date(2025, 5, 1);
+
+function weekDate(w, d) {
+  const dt = new Date(START);
+  dt.setDate(START.getDate() + w * 7 + d);
+  return dt;
+}
+function fmt(d) { return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}); }
+function phase(w) {
+  if (w<=1) return {label:"Adaptation",color:"#6A9B6A",desc:"Form & habit"};
+  if (w<=5) return {label:"Gains",color:"#E8512A",desc:"Add load progressively"};
+  return {label:"Peak Block",color:"#C8A030",desc:"Push hard — review at wk 8"};
+}
+
+// ── State ─────────────────────────────────────────────────────────────────
+let currentWeek = 0;
+let currentDay = 0;
+let currentView = "day";
+let editingNote = null;
+let checked = {};
+let notes = {};
+
+// Load from localStorage
+try { checked = JSON.parse(localStorage.getItem("gt-checked") || "{}"); } catch{}
+try { notes = JSON.parse(localStorage.getItem("gt-notes") || "{}"); } catch{}
+
+function save() {
+  try { localStorage.setItem("gt-checked", JSON.stringify(checked)); } catch{}
+  try { localStorage.setItem("gt-notes", JSON.stringify(notes)); } catch{}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function dayDone(w,d) { return !!checked[`day-${w}-${d}`]; }
+function exDone(w,d,si,ei) { return !!checked[`${w}-${d}-${si}-${ei}`]; }
+
+function weekPct(w) {
+  const total = PROG.filter(d=>d.type!=="rest").length;
+  const done = PROG.filter((d,di)=>d.type!=="rest" && dayDone(w,di)).length;
+  return Math.round(done/total*100);
+}
+
+function toggleDay(w,d) {
+  checked[`day-${w}-${d}`] = !checked[`day-${w}-${d}`];
+  save(); render();
+}
+function toggleEx(w,d,si,ei) {
+  checked[`${w}-${d}-${si}-${ei}`] = !checked[`${w}-${d}-${si}-${ei}`];
+  save(); renderDay();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function changeWeek(dir) {
+  currentWeek = Math.max(0, Math.min(7, currentWeek + dir));
+  render();
+}
+function setView(v) {
+  currentView = v;
+  document.getElementById("btn-day").classList.toggle("active", v==="day");
+  document.getElementById("btn-ov").classList.toggle("active", v==="overview");
+  document.getElementById("day-view").style.display = v==="day"?"block":"none";
+  document.getElementById("overview-view").style.display = v==="overview"?"block":"none";
+  if(v==="overview") renderOverview(); else renderDay();
+}
+
+function render() {
+  // Header
+  document.getElementById("week-label").textContent = `Week ${currentWeek+1} of 8`;
+  const d0 = weekDate(currentWeek,0), d6 = weekDate(currentWeek,6);
+  document.getElementById("week-dates").textContent = `${fmt(d0)} – ${fmt(d6)}`;
+  const ph = phase(currentWeek);
+  const badge = document.getElementById("phase-badge");
+  badge.textContent = `${ph.label} · ${ph.desc}`;
+  badge.style.cssText = `border-radius:20px;padding:4px 12px;font-size:11px;letter-spacing:1px;white-space:nowrap;background:${ph.color}20;border:1px solid ${ph.color}50;color:${ph.color}`;
+  const pct = weekPct(currentWeek);
+  document.getElementById("prog-bar").style.width = pct+"%";
+  document.getElementById("prog-pct").textContent = pct+"%";
+
+  if(currentView==="day") renderDay();
+  else renderOverview();
+}
+
+function renderDay() {
+  // Tabs
+  const tabs = document.getElementById("day-tabs");
+  tabs.innerHTML = PROG.map((d,di)=>`
+    <button class="day-tab${di===currentDay?" active":""}" onclick="selectDay(${di})">
+      <div class="tab-icon">${d.icon}</div>
+      <div class="tab-name">${d.day.slice(0,3).toUpperCase()}</div>
+      ${dayDone(currentWeek,di)?'<div class="day-dot"></div>':'<div style="height:9px"></div>'}
+    </button>`).join("");
+
+  const d = PROG[currentDay];
+  const dateStr = fmt(weekDate(currentWeek, currentDay));
+  const done = dayDone(currentWeek, currentDay);
+  let html = `
+    <div class="day-header">
+      <div>
+        <div class="day-title-label">${d.day} · ${dateStr}</div>
+        <div class="day-title-name">${d.label}</div>
+      </div>
+      <button class="mark-btn${done?" done":""}" onclick="toggleDay(${currentWeek},${currentDay})">
+        ${done?"✓ Done":"Mark done"}
+      </button>
+    </div>`;
+
+  if(d.type==="walk"||d.type==="rest") {
+    html += `<div class="rest-card"><div class="big-icon">${d.icon}</div><p>${d.note}</p></div>`;
+  } else {
+    html += `<div class="warmup-bar"><span class="bar-label">Warm-Up · 5 min &nbsp;</span><span class="bar-text">${d.warmup}</span></div>`;
+    d.sections.forEach((sec,si)=>{
+      html += `<div class="section-title">${sec.title}</div>`;
+      sec.exercises.forEach((ex,ei)=>{
+        const done = exDone(currentWeek,currentDay,si,ei);
+        html += `
+          <div class="ex-row${done?" done":""}" onclick="toggleEx(${currentWeek},${currentDay},${si},${ei})">
+            <div class="ex-check">${done?"✓":""}</div>
+            <div style="flex:1">
+              <div class="ex-name">${ex.name}</div>
+              ${ex.note?`<div class="ex-note">${ex.note}</div>`:""}
+            </div>
+            <div class="ex-sets"><span class="s">${ex.sets}</span><span class="x"> × </span><span class="r">${ex.reps}</span></div>
+          </div>`;
+      });
+    });
+    html += `<div class="cooldown-bar"><span class="bar-label">Cool Down &nbsp;</span><span class="bar-text">${d.cooldown}</span></div>`;
+  }
+
+  // Notes
+  const nk = `${currentWeek}-${currentDay}`;
+  const noteVal = notes[nk]||"";
+  if(editingNote===nk) {
+    html += `<div class="notes-section">
+      <div class="notes-label">Session Note</div>
+      <textarea class="note-input" id="note-ta" placeholder="Weights used, how it felt...">${noteVal}</textarea>
+      <div class="note-actions">
+        <button class="btn-save" onclick="saveNote('${nk}')">Save</button>
+        <button class="btn-cancel" onclick="cancelNote()">Cancel</button>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="notes-section">
+      <div class="notes-label">Session Note</div>
+      <div class="note-display" onclick="editNote('${nk}')">
+        ${noteVal?`<span class="note-text">"${noteVal}"</span>`:'<span class="note-placeholder">Tap to add a note...</span>'}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById("main").innerHTML = html;
+}
+
+function renderOverview() {
+  let html = `<div class="ov-label">Week ${currentWeek+1} Summary</div>`;
+  PROG.forEach((d,di)=>{
+    const done = dayDone(currentWeek,di);
+    const nk = `${currentWeek}-${di}`;
+    const note = notes[nk]||"";
+    html += `
+      <div class="ov-row${done?" done":""}" onclick="goDay(${di})">
+        <div class="ov-icon">${d.icon}</div>
+        <div class="ov-info">
+          <div class="ov-date">${fmt(weekDate(currentWeek,di))} · ${d.day}</div>
+          <div class="ov-name">${d.label}</div>
+          ${note?`<div class="ov-note">"${note}"</div>`:""}
+        </div>
+        <div class="ov-tick${done?" done":""}" onclick="event.stopPropagation();toggleDay(${currentWeek},${di})">${done?"✓":""}</div>
+      </div>`;
+  });
+
+  html += `<div class="ov-label" style="margin-top:28px">All 8 Weeks</div>`;
+  html += `<div class="weeks-grid">`;
+  for(let wi=0;wi<8;wi++) {
+    const pct = weekPct(wi);
+    html += `
+      <div class="week-cell${wi===currentWeek?" active":""}" onclick="changeWeek(${wi-currentWeek})">
+        <div class="wc-num">W${wi+1}</div>
+        <div class="wc-pct">${pct}%</div>
+        <div class="wc-bar"><div class="wc-fill" style="width:${pct}%"></div></div>
+      </div>`;
+  }
+  html += `</div>`;
+  document.getElementById("overview").innerHTML = html;
+}
+
+function selectDay(di) { currentDay=di; editingNote=null; renderDay(); }
+function goDay(di) { currentDay=di; editingNote=null; setView("day"); }
+function editNote(nk) { editingNote=nk; renderDay(); setTimeout(()=>{ const ta=document.getElementById("note-ta"); if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);} },50); }
+function cancelNote() { editingNote=null; renderDay(); }
+function saveNote(nk) {
+  const ta = document.getElementById("note-ta");
+  if(ta) { notes[nk]=ta.value.trim(); save(); }
+  editingNote=null; renderDay();
+}
+
+// ── Install banner ────────────────────────────────────────────────────────
+function dismissBanner() { localStorage.setItem("gt-banner","dismissed"); document.getElementById("install-banner").style.display="none"; }
+if(!window.navigator.standalone && !localStorage.getItem("gt-banner")) {
+  setTimeout(()=>{ document.getElementById("install-banner").style.display="block"; },2000);
+}
+
+// ── Auto-select today ─────────────────────────────────────────────────────
+(function(){
+  const today = new Date();
+  for(let w=0;w<8;w++){
+    for(let d=0;d<7;d++){
+      const dt = weekDate(w,d);
+      if(dt.toDateString()===today.toDateString()){ currentWeek=w; currentDay=d; return; }
+    }
+  }
+})();
+
+render();
+</script>
+</body>
+</html>
